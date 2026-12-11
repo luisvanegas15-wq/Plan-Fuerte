@@ -61,6 +61,7 @@ nav button.on{color:var(--ac)}nav button{padding:4px 4px !important;flex:1}nav s
 .timer .num{font-size:30px;font-weight:800}
 .timer button{background:#1118;color:#fff;border:0;border-radius:8px;padding:8px 10px;font:600 13px Inter;margin-left:6px}
 .prbadge{display:inline-block;background:var(--ac2);color:#111;font-weight:800;border-radius:30px;padding:8px 18px;letter-spacing:.5px;animation:prp .6s ease}.prnum{font-size:56px;font-weight:900;line-height:1.05;margin-top:4px;animation:prp .5s ease}@keyframes prp{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cd{aspect-ratio:1;border:0;border-radius:10px;background:var(--card2);color:var(--mut);font:inherit;font-size:14px;position:relative}.cd.on{background:#c6f43226;color:var(--tx);font-weight:800}.cd.on i{position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--ac)}.cd.miss{box-shadow:inset 0 0 0 1px #ff6b6b55}.cd.hoy{outline:2px solid var(--ac2)}
 .modal{position:fixed;inset:0;background:#000b;z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
 .lib{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -560,7 +561,7 @@ ${bw.length>1?lineChart(bw.map(b=>+b.peso)):''}
 ${body.length?`<table style="margin-top:8px"><tr><th>Fecha</th><th>Peso</th><th>Cintura</th><th>Brazo</th></tr>${body.slice(-6).reverse().map(b=>`<tr><td>${b.date.slice(5).split('-').reverse().join('/')}</td><td>${b.peso||'—'}</td><td>${b.cintura||'—'}</td><td>${b.brazo||'—'}</td></tr>`).join('')}</table>
 ${body.length>1?diffs():''}`:''}</div>`;
 // Historial
-h+=`<div class="card"><h3>Historial</h3>${log.length?log.slice(-8).reverse().map(l=>`<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><div><b>${l.day}</b><div class="xs mut">${new Date(l.date+'T00:00:00').toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})} · ${l.min} min</div></div><div class="sm">${l.sets.filter(z=>z.done).length} series</div></div>`).join(''):'<p class="mut sm">Aún no hay entrenos. ¡El primero es el más importante!</p>'}</div>`;
+h+=cardCal();
 return h}
 function lineChart(v){const mn=Math.min(...v)-1,mx=Math.max(...v)+1,n=v.length;
 const p=v.map((y,i)=>[20+i*(280/(n-1)),110-(y-mn)/(mx-mn)*90]);
@@ -574,6 +575,24 @@ body=body.filter(b=>b.date!==e.date);body.push(e);body.sort((a,b)=>a.date<b.date
 const e1=(kg,r)=>(+kg||0)*(1+(+r||0)/30);
 function bestE1(id){let b=0;log.forEach(l=>l.sets.forEach(z=>{if(z.ex===id&&z.done)b=Math.max(b,e1(z.kg,z.reps))}));return b}
 function histE1(id){return log.map(l=>l.sets.reduce((b,z)=>z.ex===id&&z.done?Math.max(b,e1(z.kg,z.reps)):b,0)).filter(b=>b>0).map(b=>Math.round(b*10)/10)}
+/* ---------- Historial en calendario ---------- */
+let calOff=0;const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function cardCal(){const b=new Date();b.setDate(1);b.setMonth(b.getMonth()-calOff);const y=b.getFullYear(),m=b.getMonth(),pre=(b.getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),t=iso(today());
+const mes=b.toLocaleDateString('es-CO',{month:'long',year:'numeric'}),key=y+'-'+String(m+1).padStart(2,'0');
+const M=log.map((l,i)=>({...l,i})).filter(l=>l.date.startsWith(key));const wd=TPL[profile.days].wd;
+let g='';for(let k=0;k<pre;k++)g+='<span></span>';
+for(let d=1;d<=dim;d++){const ds=key+'-'+String(d).padStart(2,'0'),L=M.filter(l=>l.date===ds),plan_=wd.includes(new Date(y,m,d).getDay())&&ds>=profile.start&&ds<t;
+g+=`<button class="cd${L.length?' on':''}${ds===t?' hoy':''}${!L.length&&plan_?' miss':''}" ${L.length?`onclick="verSesion('${ds}')"`:'disabled'}>${d}${L.length?'<i></i>':''}</button>`}
+const vol=M.reduce((s,l)=>s+(l.vol||0),0);
+return `<div class="card"><div class="row between"><h3 style="margin:0">Historial</h3><div class="row" style="gap:6px"><button class="btn sm ghost" onclick="calOff++;render()">‹</button><button class="btn sm ghost" ${calOff===0?'disabled style="opacity:.3"':''} onclick="calOff=Math.max(0,calOff-1);render()">›</button></div></div>
+<div style="font-weight:700;margin:8px 0 4px">${cap(mes)}</div><div class="xs mut" style="margin-bottom:8px">${M.length} entreno${M.length===1?'':'s'} · ${vol>=1000?(vol/1000).toFixed(1).replace('.',',')+' t':vol+' kg'} levantados</div>
+<div class="cal">${['L','M','M','J','V','S','D'].map(x=>`<span class="xs mut">${x}</span>`).join('')}${g}</div>
+<div class="xs mut" style="margin:8px 0 4px;display:flex;gap:14px"><span><b style="color:var(--ac)">●</b> Entrenó</span><span><b style="color:#ff6b6b88">●</b> Faltó</span></div>
+${M.length?M.slice().reverse().map(l=>`<div class="row between" style="padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="verSesion('${l.date}')"><div><b>${l.day}</b><div class="xs mut">${new Date(l.date+'T00:00:00').toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})} · ${l.min} min</div></div><div class="sm">${l.sets.filter(z=>z.done).length} series ›</div></div>`).join(''):'<p class="mut sm">Sin entrenos este mes.</p>'}</div>`}
+function verSesion(ds){const L=log.filter(l=>l.date===ds);const f=new Date(ds+'T00:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+const body=L.map(l=>{const by={};l.sets.filter(z=>z.done).forEach(z=>(by[z.ex]=by[z.ex]||[]).push(z));
+return `<div style="margin-top:10px"><h3 style="margin:0">${l.day}</h3><div class="xs mut">${l.min} min · ${(l.vol||0).toLocaleString('es-CO')} kg · ${l.sets.filter(z=>z.done).length} series</div>${Object.entries(by).map(([id,ss])=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="sm"><b>${EX[id]?EX[id].n:id}</b></div><div class="xs mut">${ss.map(z=>fk(z.kg||0)+' kg × '+(z.reps||0)).join(' · ')}</div></div>`).join('')}</div>`}).join('');
+$('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div class="sheet" style="max-height:80vh;overflow:auto"><div class="row between"><h2 style="margin:0">${cap(f)}</h2><button class="btn sm" onclick="closeM()">Cerrar</button></div>${body}</div></div>`}
 function toast(t){const d=document.createElement('div');d.className='toast';d.innerHTML=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
 function swapEx(di,slot,id){const p=EX[id].p;let ids=cands(p);if(FB[p])ids=ids.concat(cands(FB[p]));ids=[...new Set(ids)].filter(i=>i!==id);
 $('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row between"><h2>Cambiar ejercicio</h2><button class="btn sm" onclick="closeM()">Cerrar</button></div>
