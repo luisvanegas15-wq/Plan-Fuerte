@@ -421,6 +421,7 @@ if(d&&!doneToday){h+=`<div class="card hero"><div class="xs mut">ENTRENO DE HOY<
 else if(!doneToday){let nx=null;for(let i=1;i<=7&&!nx;i++)nx=P.find(x=>x.wd===(dow+i)%7);
 h+=`<div class="card"><h2>Hoy es día de descanso</h2><p class="mut sm">El descanso también hace parte del plan. Próximo entreno: <b style="color:var(--tx)">${DN[nx.wd]} · ${nx.name}</b> a las ${horario(nx.min).split(' – ')[0]}.</p>
 <div class="xs mut" style="margin:10px 0 6px">¿Quieres entrenar igual? Elige uno:</div><div class="chips">${P.map((x,i)=>`<button class="chip" onclick="startW(${i})">${x.name}</button>`).join('')}</div></div>`}
+if(log.length&&(dow===0||dow===1))h+=cardSemana(dow===0?0:1,true)+`<button class="btn sm ghost full" style="margin:-4px 0 10px" onclick="wkOff=${dow===0?0:1};go('progreso')">Ver semanas anteriores</button>`;
 h+=`<h3 style="margin:16px 0 8px">Tu semana</h3><div class="card">${P.map(x=>{const ws=iso(weekStart(new Date()));const hecho=log.some(l=>l.day===x.name&&l.date>=ws);
 return `<div class="row between" style="padding:6px 0"><div><b>${DN[x.wd]}</b> <span class="mut sm">· ${x.name}</span></div><span>${hecho?'<span class="up">✓ Hecho</span>':x.wd===dow?'<span style="color:var(--ac)">Hoy</span>':'<span class="mut sm">Pendiente</span>'}</span></div>`}).join('')}</div>`;
 return h}
@@ -506,11 +507,38 @@ ${bestFor(id)?`<div class="kpis" style="margin-top:12px"><div class="kpi"><div c
 function closeM(){$('#modal').innerHTML=''}
 
 /* ---------- Progreso ---------- */
+/* ---------- Resumen semanal ---------- */
+let wkOff=0;
+function weekSum(off){const ws=weekStart(new Date());ws.setDate(ws.getDate()-7*off);const we=new Date(ws);we.setDate(we.getDate()+7);const a=iso(ws),b=iso(we);
+const pa=new Date(ws);pa.setDate(pa.getDate()-7);const pA=iso(pa);
+const L=log.filter(l=>l.date>=a&&l.date<b),P=log.filter(l=>l.date>=pA&&l.date<a),B=log.filter(l=>l.date<a);
+const vol=L.reduce((s,l)=>s+(l.vol||0),0),pvol=P.reduce((s,l)=>s+(l.vol||0),0),ser=L.reduce((s,l)=>s+l.sets.filter(z=>z.done).length,0);
+const st=new Date(profile.start+'T00:00:00');let meta=0;for(let d=new Date(Math.max(ws,st));d<we&&d<=today();d.setDate(d.getDate()+1))if(TPL[profile.days].wd.includes(d.getDay()))meta++;
+const best=(arr,id)=>arr.reduce((m,l)=>Math.max(m,...l.sets.filter(z=>z.ex===id&&z.done).map(z=>e1(z.kg,z.reps)),0),0);
+const ids=[...new Set(L.flatMap(l=>l.sets.filter(z=>z.done&&+z.kg>0).map(z=>z.ex)))];
+const prs=ids.filter(id=>{const bb=best(B,id);return bb>0&&best(L,id)>bb}).map(id=>{const w=L.flatMap(l=>l.sets).filter(z=>z.ex===id&&z.done).sort((x,y)=>e1(y.kg,y.reps)-e1(x.kg,x.reps))[0];return{n:EX[id].n,kg:w.kg,r:w.reps}});
+const est=ids.filter(id=>{const ss=log.filter(l=>l.date<b&&l.sets.some(z=>z.ex===id&&z.done)).slice(-3);return ss.length===3&&new Set(ss.map(l=>Math.max(...l.sets.filter(z=>z.ex===id&&z.done).map(z=>+z.kg||0)))).size===1}).map(id=>EX[id].n);
+const min=L.length?Math.round(L.reduce((s,l)=>s+(l.min||0),0)/L.length):0;
+const tips=[];const falt=Math.max(0,meta-L.length);
+if(!L.length)tips.push(['🗓️','Esta semana no hubo entrenos. Empieza con uno solo: lo difícil es arrancar.']);
+else if(falt)tips.push(['🗓️',`Te falt${falt>1?'aron':'ó'} ${falt} entreno${falt>1?'s':''}. Si un día no puedes, muévelo al día siguiente en vez de saltarlo.`]);
+else tips.push(['🔥','¡Semana completa! Cumpliste todos tus entrenos. Así se ven los cambios.']);
+if(pvol&&L.length){const d=Math.round((vol-pvol)/pvol*100);if(d>=5)tips.push(['📈',`Levantaste ${d}% más que la semana anterior. Vas progresando.`]);else if(d<=-10&&off>0&&phase().k!=='d')tips.push(['⚠️',`Tu volumen bajó ${-d}%. Intenta completar todas las series de cada ejercicio.`])}
+if(est.length)tips.push(['🧱',`${est.slice(0,2).join(' y ')} ${est.length>1?'llevan':'lleva'} 3 entrenos con el mismo peso. Suma 1 repetición por serie y luego sube 2,5 kg.`]);
+if(prs.length)tips.push(['🏆',`${prs.length} récord${prs.length>1?'s':''} nuevo${prs.length>1?'s':''}. Repite esa carga la próxima semana para consolidarla.`]);
+if(min&&min>plan()[0].min+20)tips.push(['⏱️',`Tus entrenos duran ~${min} min. Respeta el temporizador de descanso para no alargarte.`]);
+tips.push(['😴','Duerme 7-9 horas y come proteína en cada comida: ahí crece el músculo.']);
+return{a:ws,b:new Date(we-864e5),n:L.length,meta,vol,pvol,ser,prs,tips,min}}
+function cardSemana(off,compact){const w=weekSum(off),f=d=>d.toLocaleDateString('es-CO',{day:'numeric',month:'short'});const dv=w.pvol?Math.round((w.vol-w.pvol)/w.pvol*100):null;
+return `<div class="card" style="border-left:3px solid var(--ac)"><div class="row between"><div><div class="xs mut">📋 RESUMEN SEMANAL</div><h3 style="margin:4px 0 0">${off===0?'Tu semana, revisada':off===1?'Semana pasada':'Hace '+off+' semanas'}</h3><div class="xs mut">${f(w.a)} – ${f(w.b)}</div></div>${compact?'':`<div class="row" style="gap:6px"><button class="btn sm ghost" onclick="wkOff++;render()">‹</button><button class="btn sm ghost" ${off===0?'disabled style="opacity:.3"':''} onclick="wkOff=Math.max(0,wkOff-1);render()">›</button></div>`}</div>
+<div class="kpis" style="margin:12px 0 6px"><div class="kpi"><div class="num">${w.n}<span class="sm mut">/${w.meta||w.n}</span></div><div class="xs mut">Entrenos</div></div><div class="kpi"><div class="num">${w.ser}</div><div class="xs mut">Series</div></div><div class="kpi"><div class="num">${w.vol>=1000?(w.vol/1000).toFixed(1).replace('.',',')+'t':w.vol}</div><div class="xs mut">Kg ${dv!==null&&w.n&&(off>0||dv>=0)?`<span class="${dv>=0?'up':''}" style="${dv<0?'color:#ff6b6b':''}">${dv>=0?'+':''}${dv}%</span>`:''}</div></div><div class="kpi"><div class="num">${w.prs.length}</div><div class="xs mut">Récords</div></div></div>
+${w.prs.length?`<div class="sm" style="margin:6px 0">${w.prs.slice(0,3).map(p=>`🏆 <b>${p.n}</b> <span class="mut">${fk(p.kg)} kg × ${p.r}</span>`).join('<br>')}${w.prs.length>3?`<br><span class="mut">y ${w.prs.length-3} más</span>`:''}</div>`:''}
+<div class="xs mut" style="margin:10px 0 4px">PARA LA PRÓXIMA SEMANA</div>${w.tips.map(t=>`<div class="sm" style="display:flex;gap:8px;padding:4px 0"><span>${t[0]}</span><span>${t[1]}</span></div>`).join('')}</div>`}
 function vProg(){const wk=weekNum(),ad=adherence();
 const totS=log.reduce((s,l)=>s+l.sets.filter(z=>z.done).length,0),vol=log.reduce((s,l)=>s+(l.vol||0),0);
 let h=hdr('Progreso',`Semana ${wk} · desde ${new Date(profile.start+'T00:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long'})}`);
 h+=`<button class="btn pri full" style="margin-bottom:12px" onclick="shareCard()">📸 Compartir mi progreso</button><div class="kpis"><div class="kpi"><div class="num">${log.length}</div><div class="xs mut">Entrenos</div></div><div class="kpi"><div class="num">${ad}%</div><div class="xs mut">Cumplimiento</div></div>
-<div class="kpi"><div class="num">${totS}</div><div class="xs mut">Series hechas</div></div><div class="kpi"><div class="num">${vol>=1000?(vol/1000).toFixed(1).replace('.',',')+'t':vol}</div><div class="xs mut">Kg levantados</div></div></div>`;
+<div class="kpi"><div class="num">${totS}</div><div class="xs mut">Series hechas</div></div><div class="kpi"><div class="num">${vol>=1000?(vol/1000).toFixed(1).replace('.',',')+'t':vol}</div><div class="xs mut">Kg levantados</div></div></div>`+cardSemana(wkOff);
 // Línea de tiempo de resultados
 const ST=[[1,4,'Fuerza y técnica','Tu cuerpo aprende el movimiento: subes peso rápido.'],[5,8,'Primeros cambios','Mejor resistencia, más firmeza y energía.'],[9,12,'Cambios visibles','Empiezan a notarse los músculos en el espejo.'],[13,24,'Transformación','Cambio claro en fuerza y figura si eres constante.']];
 h+=`<div class="card"><h3>Qué resultados esperar</h3><p class="xs mut" style="margin:4px 0 0">Estás en la semana <b style="color:var(--ac)">${wk}</b>. ${ad<70&&log.length?'Con menos del 70% de cumplimiento los resultados tardan más.':'Si sigues el plan, este es tu camino:'}</p>
