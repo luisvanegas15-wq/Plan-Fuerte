@@ -489,7 +489,7 @@ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Pl
 function finishW(){const sets=[];for(const id in cur.sets)cur.sets[id].forEach(z=>sets.push({ex:id,kg:z.kg,reps:z.reps,done:z.done}));
 if(!sets.some(z=>z.done)){showMsg('Marca al menos una serie como hecha (✓) antes de guardar.');return}
 const vol=sets.filter(z=>z.done).reduce((s,z)=>s+(+z.kg||0)*(+z.reps||0),0);const prs=[...new Set(Object.keys(cur.sets).filter(id=>cur.sets[id].some(z=>z.pr&&z.done)))].map(id=>EX[id].n);
-log.push({date:iso(today()),day:cur.day,min:Math.round((Date.now()-cur.start)/6e4),sets,vol});cur=null;stopRest();save();
+log.push({date:iso(today()),day:cur.day,min:Math.round((Date.now()-cur.start)/6e4),sets,vol});cur=null;stopRest();save();gymSync([iso(today())]);
 showMsg(`¡Entreno guardado! Volumen levantado: <b>${vol.toLocaleString('es-CO')} kg</b>.${prs.length?`<br>🏆 <b>${prs.length} récord${prs.length>1?'s':''} nuevo${prs.length>1?'s':''}:</b> ${prs.join(', ')}`:''}<br><span class="sm mut">Comparte tu progreso desde la pestaña Progreso.</span>`,'progreso')}
 function cancelW(){confirmBox('¿Cancelar el entreno? No se guardará.',()=>{cur=null;stopRest();save();render()})}
 
@@ -557,7 +557,7 @@ function vProg(){const wk=weekNum(),ad=adherence();
 const totS=log.reduce((s,l)=>s+l.sets.filter(z=>z.done).length,0),vol=log.reduce((s,l)=>s+(l.vol||0),0);
 let h=hdr('Progreso',`Semana ${wk} · desde ${new Date(profile.start+'T00:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long'})}`);
 h+=`<button class="btn pri full" style="margin-bottom:12px" onclick="shareCard()">📸 Compartir mi progreso</button><div class="kpis"><div class="kpi"><div class="num">${log.length}</div><div class="xs mut">Entrenos</div></div><div class="kpi"><div class="num">${ad}%</div><div class="xs mut">Cumplimiento</div></div>
-<div class="kpi"><div class="num">${totS}</div><div class="xs mut">Series hechas</div></div><div class="kpi"><div class="num">${vol>=1000?(vol/1000).toFixed(1).replace('.',',')+'t':vol}</div><div class="xs mut">Kg levantados</div></div></div>`+cardSemana(wkOff);
+<div class="kpi"><div class="num">${totS}</div><div class="xs mut">Series hechas</div></div><div class="kpi"><div class="num">${vol>=1000?(vol/1000).toFixed(1).replace('.',',')+'t':vol}</div><div class="xs mut">Kg levantados</div></div></div>`+cardSemana(wkOff)+cardGym();
 // Línea de tiempo de resultados
 const ST=[[1,4,'Fuerza y técnica','Tu cuerpo aprende el movimiento: subes peso rápido.'],[5,8,'Primeros cambios','Mejor resistencia, más firmeza y energía.'],[9,12,'Cambios visibles','Empiezan a notarse los músculos en el espejo.'],[13,24,'Transformación','Cambio claro en fuerza y figura si eres constante.']];
 h+=`<div class="card"><h3>Qué resultados esperar</h3><p class="xs mut" style="margin:4px 0 0">Estás en la semana <b style="color:var(--ac)">${wk}</b>. ${ad<70&&log.length?'Con menos del 70% de cumplimiento los resultados tardan más.':'Si sigues el plan, este es tu camino:'}</p>
@@ -619,6 +619,40 @@ const base=`<circle cx="45" cy="14" r="10" fill="#262b35"/><rect x="40" y="22" w
 const fr=base+P('hf',[[24,42,7,6.5],[66,42,7,6.5]])+P('pec',[[37,50,8.5,7],[53,50,8.5,7]])+P('bic',[[17.5,63,4.6,9.5],[72.5,63,4.6,9.5]])+P('ant',[[17.5,89,4,11],[72.5,89,4,11]])+`<rect x="39" y="60" width="12" height="32" rx="5" fill="${c('abs')}"/>`+P('obl',[[32.5,77,3.6,11],[57.5,77,3.6,11]])+P('adu',[[42,116,2.8,10],[48,116,2.8,10]])+P('cua',[[36.5,126,6.5,19],[53.5,126,6.5,19]])+P('pan',[[36.5,162,4,12],[53.5,162,4,12]]);
 const bk=base+P('rom',[[45,45,11,8]])+P('hb',[[24,42,7,6.5],[66,42,7,6.5]])+P('dor',[[34,66,7.5,13],[56,66,7.5,13]])+P('tri',[[17.5,63,4.6,9.5],[72.5,63,4.6,9.5]])+P('ant',[[17.5,89,4,11],[72.5,89,4,11]])+`<rect x="40" y="78" width="10" height="16" rx="4" fill="${c('lum')}"/>`+P('glu',[[37.5,104,7.5,8],[52.5,104,7.5,8]])+P('isq',[[36.5,130,6.5,16],[53.5,130,6.5,16]])+P('pan',[[36.5,161,5,13],[53.5,161,5,13]]);
 return `<div class="musmap"><svg viewBox="0 0 200 196" width="100%" style="max-width:280px;display:block;margin:0 auto"><g>${fr}</g><g transform="translate(110 0)">${bk}</g><text x="45" y="194" text-anchor="middle" font-size="9" fill="#8a90a0">Frente</text><text x="155" y="194" text-anchor="middle" font-size="9" fill="#8a90a0">Espalda</text></svg><div class="xs mut" style="text-align:center;margin-top:4px"><b style="color:#ff4d4d">●</b> Principal &nbsp; <b style="color:#ff9f43">●</b> Secundario</div></div>`}
+/* ---------- Ranking por gimnasio (Supabase) ---------- */
+const SB='https://sinxqgtdvoqjypgytrce.supabase.co',SBK='sb_publishable_zrc5qqxNfy9X_LUef2HU4Q_5WKGZZgD';
+let gym=store.get('gym',null),rkData=null,rkErr='';
+async function rpc(fn,args){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:SBK,Authorization:'Bearer '+SBK},body:JSON.stringify(args)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'Sin conexión');return j}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function serDia(d){return log.filter(l=>l.date===d).reduce((s,l)=>s+l.sets.filter(z=>z.done).length,0)}
+async function gymSync(dates){if(!gym)return;const lim=new Date(today());lim.setDate(lim.getDate()-34);const L=iso(lim);
+for(const d of [...new Set(dates)].filter(d=>d>=L)){try{await rpc('pf_registrar',{p_miembro:gym.miembro,p_token:gym.token,p_fecha:d,p_series:serDia(d)})}catch(e){}}
+gym.sync=iso(today());store.set('gym',gym);rkData=null}
+async function loadRk(){rkErr='';try{if(gym.sync!==iso(today()))await gymSync(log.map(l=>l.date));rkData=await rpc('pf_ranking',{p_codigo:gym.codigo,p_miembro:gym.miembro});if(!rkData)rkErr='Este gimnasio ya no existe.'}catch(e){rkErr=e.message}if(tab==='progreso')render()}
+function cardGym(){const mes=cap(new Date().toLocaleDateString('es-CO',{month:'long'}));
+if(!gym)return `<div class="card" style="border-left:3px solid var(--ac2)"><div class="xs mut">🥇 RANKING DE TU GIMNASIO</div><h3 style="margin:4px 0">Compite con tu gym</h3><p class="sm mut" style="margin:0 0 12px">Únete con el código de tu gimnasio y mira quién entrena más días este mes. Solo se comparte tu apodo, los días que entrenas y tus series.</p><div class="row"><button class="btn pri full" onclick="gymForm('unir')">Unirme con código</button><button class="btn full" onclick="gymForm('crear')">Crear mi gym</button></div></div>`;
+if(!rkData&&!rkErr)setTimeout(loadRk,0);
+const top=rkData?rkData.top:[],med=['🥇','🥈','🥉'];
+return `<div class="card" style="border-left:3px solid var(--ac2)"><div class="row between"><div><div class="xs mut">🥇 RANKING · ${mes.toUpperCase()}</div><h3 style="margin:4px 0 0">${esc(gym.nombre)}</h3><div class="xs mut">Código: <b style="color:var(--tx);letter-spacing:1px">${gym.codigo}</b>${rkData?` · ${rkData.miembros} miembro${rkData.miembros==1?'':'s'}`:''}</div></div><button class="btn sm" onclick="shareGym()">Invitar</button></div>
+<div style="margin-top:10px">${rkErr?`<p class="sm" style="color:#ff6b6b">${esc(rkErr)}</p><button class="btn sm" onclick="rkErr='';rkData=null;render()">Reintentar</button>`:!rkData?'<p class="sm mut">Cargando ranking…</p>':top.map(r=>`<div class="row between" style="padding:8px 10px;border-radius:10px;margin-bottom:4px;${r.yo?'background:#c6f43222;outline:1px solid var(--ac)':'background:var(--card2)'}"><div class="row" style="gap:10px"><b style="width:26px;text-align:center">${med[r.pos-1]||r.pos}</b><span>${esc(r.apodo)}${r.yo?' <span class="xs mut">(tú)</span>':''}</span></div><div class="sm"><b>${r.dias}</b> <span class="mut">días · ${r.series} series</span></div></div>`).join('')}</div>
+<div class="xs mut" style="margin-top:8px">Gana quien entrena más días del mes; en empate, más series. Se actualiza al guardar cada entreno.</div>
+<button class="btn ghost sm" style="margin-top:8px" onclick="confirmBox('¿Salir del ranking de ${esc(gym.nombre).replace(/'/g,'')}? Se borran tus datos del ranking.',salirGym)">Salir del ranking</button></div>`}
+function gymForm(m){const ap=((profile&&profile.name)||'').trim().split(/\s+/);const def=ap[0]?(ap[0]+(ap[1]?' '+ap[1][0]+'.':'')):'';
+$('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div class="sheet"><h2 style="margin:0 0 4px">${m==='crear'?'Crear el ranking de tu gym':'Unirme a mi gimnasio'}</h2><p class="sm mut" style="margin:0 0 12px">${m==='crear'?'Te damos un código para invitar a tus compañeros.':'Pide el código a quien creó el ranking de tu gym.'}</p>
+${m==='crear'?`<input id="gn" class="inp" placeholder="Nombre del gimnasio" maxlength="60"><input id="gc" class="inp" placeholder="Ciudad" maxlength="40" style="margin-top:8px">`:`<input id="gk" class="inp" placeholder="Código (6 letras)" maxlength="6" style="text-transform:uppercase;letter-spacing:2px">`}
+<input id="ga" class="inp" placeholder="Tu apodo en el ranking" maxlength="24" value="${esc(def)}" style="margin-top:8px"><div class="xs mut" style="margin:6px 0 12px">Así te verán los demás. Puedes usar un apodo.</div>
+<button class="btn pri full" id="gb" onclick="gymGo('${m}')">${m==='crear'?'Crear ranking':'Unirme'}</button><button class="btn ghost full" style="margin-top:8px" onclick="closeM()">Cancelar</button></div></div>`}
+async function gymGo(m){const ap=$('#ga').value.trim();if(ap.length<2){toast('Escribe un apodo de al menos 2 letras');return}
+let r;$('#gb').disabled=true;$('#gb').textContent='Un momento…';
+try{if(m==='crear'){const n=$('#gn').value.trim();if(n.length<2)throw new Error('Escribe el nombre del gimnasio');r=await rpc('pf_crear_gym',{p_nombre:n,p_ciudad:$('#gc').value.trim(),p_apodo:ap})}
+else{const k=$('#gk').value.trim().toUpperCase();if(k.length!==6)throw new Error('El código tiene 6 letras');r=await rpc('pf_unirse',{p_codigo:k,p_apodo:ap})}}
+catch(e){$('#gb').disabled=false;$('#gb').textContent='Intentar de nuevo';toast('⚠️ '+e.message);return}
+gym={codigo:r.codigo,nombre:r.nombre,miembro:r.miembro,token:r.token,apodo:ap};store.set('gym',gym);rkData=null;closeM();
+await gymSync(log.map(l=>l.date));render();if(m==='crear')shareGym();else toast('🥇 ¡Ya estás en el ranking de '+r.nombre+'!')}
+async function shareGym(){const t=`💪 Únete al ranking de ${gym.nombre} en PlanFuerte.\nCódigo del gimnasio: ${gym.codigo}\nEn la app: Progreso → Ranking → Unirme con código.`;
+try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(t);toast('Mensaje copiado: pégalo en el grupo de WhatsApp')}catch(e){showMsg(t.replace(/\n/g,'<br>'))}}
+async function salirGym(){try{await rpc('pf_salir',{p_miembro:gym.miembro,p_token:gym.token})}catch(e){}gym=null;rkData=null;store.del?store.del('gym'):store.set('gym',null);render();toast('Saliste del ranking')}
 function toast(t){const d=document.createElement('div');d.className='toast';d.innerHTML=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
 function swapEx(di,slot,id){const p=EX[id].p;let ids=cands(p);if(FB[p])ids=ids.concat(cands(FB[p]));ids=[...new Set(ids)].filter(i=>i!==id);
 $('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row between"><h2>Cambiar ejercicio</h2><button class="btn sm" onclick="closeM()">Cerrar</button></div>
