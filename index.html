@@ -730,10 +730,14 @@ try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e
 try{await navigator.clipboard.writeText(t);toast('Mensaje copiado: pégalo en el grupo de WhatsApp')}catch(e){showMsg(t.replace(/\n/g,'<br>'))}}
 async function salirGym(){try{await rpc('pf_salir',{p_miembro:gym.miembro,p_token:gym.token})}catch(e){}gym=null;rkData=null;store.del?store.del('gym'):store.set('gym',null);render();toast('Saliste del ranking')}
 function toast(t){const d=document.createElement('div');d.className='toast';d.innerHTML=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
-function swapEx(di,slot,id){const p=EX[id].p;let ids=cands(p);if(FB[p])ids=ids.concat(cands(FB[p]));ids=[...new Set(ids)].filter(i=>i!==id);
+const SWG={extension_cuad:'quad',curl_femoral:'ham',femoral_sentado:'ham',femoral_pie:'ham',aductores:'add',sentadilla_sumo:'add'};
+const SFB={quad:'squat',ham:'hinge',fly:'hpush',lat:'vpush',vpull:'hpull',hpull:'vpull'};
+const sgp=i=>SWG[i]||EX[i].p;
+function swapEx(di,slot,id){const q=profile.rut?'gdb':ord(),ok=i=>EX[i]&&q.includes(EX[i].q),by=g=>Object.keys(EX).filter(i=>sgp(i)===g&&ok(i)).sort((a,b)=>q.indexOf(EX[a].q)-q.indexOf(EX[b].q));
+const g=sgp(id);let ids=by(g).filter(i=>i!==id);if(ids.length<2&&SFB[g])ids=ids.concat(by(SFB[g]));ids=[...new Set(ids)].filter(i=>i!==id);
 $('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row between"><h2>Cambiar ejercicio</h2><button class="btn sm" onclick="closeM()">Cerrar</button></div>
-<p class="sm mut">Opciones equivalentes a <b style="color:var(--tx)">${EX[id].n}</b> con tu equipo:</p>
-${ids.length?`<div class="lib">${ids.map(i=>`<div class="card" onclick="doSwap(${di},${slot},'${i}')">${fig(i)}<div style="margin-top:8px;font-weight:600;font-size:14px">${EX[i].n}</div><span class="tag">${QL[EX[i].q]}</span></div>`).join('')}</div>`:'<p class="mut">No hay alternativas con tu equipo.</p>'}</div></div>`}
+<p class="sm mut">Opciones equivalentes a <b style="color:var(--tx)">${EX[id].n}</b>${profile.rut?' (trabajan el mismo músculo)':' con tu equipo'}:</p>
+${ids.length?`<div class="lib">${ids.map(i=>`<div class="card" onclick="doSwap(${di},${slot},'${i}')">${fig(i)}<div style="margin-top:8px;font-weight:600;font-size:14px">${EX[i].n}</div><span class="tag">${QL[EX[i].q]}</span></div>`).join('')}</div>`:'<p class="mut">Este ejercicio no tiene un reemplazo equivalente en la app. Mantenlo como está.</p>'}</div></div>`}
 function doSwap(di,slot,id){profile.swaps=profile.swaps||{};profile.swaps[(profile.rut?'r':'')+di+'-'+slot]=id;
 if(cur&&cur.idx===di&&!cur.sets[id]){const e=plan()[di].ex.find(x=>x.id===id);if(e){cur.sets[id]=Array.from({length:e.sets},()=>({kg:'',reps:'',done:false}));cur.open=id}}save();closeM();render()}
 /* ---------- Nutrición ---------- */
