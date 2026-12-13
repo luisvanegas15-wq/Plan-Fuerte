@@ -280,6 +280,23 @@ split_squat:{b:'zancadas',n:'Sentadilla split con mancuernas',s:['Un pie adelant
 zancada_bw:{b:'zancadas',n:'Zancadas sin peso',eq:'',s:['De pie, manos en la cintura.','Da un paso largo y baja hasta 90° en ambas rodillas.','Vuelve y alterna piernas.'],x:'Rodilla hacia adentro.'}
 };
 for(const id in EX2){const y=EX2[id],bs=y.b?EX[y.b]:{};EX[id]={...bs,...y,A:{...(bs.A||{}),...(y.A||{})},B:{...(bs.B||{}),...(y.B||{})}}}
+/* Animaciones propias de variantes que antes copiaban la de otro ejercicio */
+const SEAT=[[66,132,40,8],[62,64,8,70],[82,140,6,46]],SITB={h:[94,62],n:[94,78],hp:[92,128],k:[130,128],f:[132,184]};
+const POSE={
+press_maquina:{props:[...SEAT,[168,40,8,147]],A:{...SITB,e:[78,102],w:[108,92]},B:{e:[122,88],w:[152,88]}},
+pec_deck:{props:[...SEAT],A:{...SITB,e:[66,86],w:[70,62]},B:{e:[120,86],w:[122,62]}},
+curl_maquina:{props:[...SEAT,[116,108,44,8],[134,116,6,71]],A:{...SITB,h:[100,62],n:[98,78],e:[124,104],w:[154,114]},B:{e:[124,104],w:[118,72]}},
+face_pull:{anchor:[194,50],props:[[190,24,6,163]],A:{e:[124,62],w:[152,54]},B:{e:[80,50],w:[108,44]}},
+hack:{props:[[46,16,6,171],[150,16,6,171]],A:{h:[86,38],n:[90,54],hp:[100,104],k:[110,144],f:[112,184],e:[104,72],w:[96,54]},B:{h:[58,92],n:[64,106],hp:[76,146],k:[122,140],f:[112,184],e:[76,124],w:[68,108]}},
+sentadilla_smith:{props:[[58,6,5,181],[142,6,5,181]]},
+remo_una:{props:[[132,140,58,8],[138,148,6,39],[180,148,6,39]],A:{h:[152,84],n:[136,92],hp:[78,100],k:[72,143],f:[70,184],e:[122,120],w:[120,148]},B:{e:[98,86],w:[106,112]}},
+curl_concentrado:{props:[[44,136,52,8],[50,144,6,43],[86,144,6,43]],A:{h:[120,70],n:[110,84],hp:[78,132],k:[118,132],f:[122,184],e:[112,124],w:[118,158]},B:{w:[106,98]}},
+peso_muerto:{B:{h:[140,74],n:[124,86],hp:[76,122],k:[110,146],f:[98,184],e:[114,118],w:[108,148]}},
+frontales:{front:0,A:{h:[100,36],n:[100,52],hp:[100,102],k:[100,143],f:[100,184],e:[100,78],w:[102,104]},B:{e:[124,62],w:[150,58]}},
+frontal_polea:{front:0,A:{h:[100,36],n:[100,52],hp:[100,102],k:[100,143],f:[100,184],e:[100,78],w:[102,104]},B:{e:[124,62],w:[150,58]}}
+};
+for(const id in POSE)if(EX[id]){const o=POSE[id];EX[id]={...EX[id],...o,A:o.A?{...o.A}:EX[id].A,B:o.B?(o.A?{...o.B}:{...EX[id].B,...o.B}):EX[id].B}}
+
 const META={sentadilla:'g squat',prensa:'g squat',sentadilla_goblet:'d squat',bulgara:'d squat',sentadilla_bw:'b squat',
 rumano:'g hinge',hip_thrust:'g hinge',rumano_db:'d hinge',puente_gluteo:'b hinge',zancadas:'d lunge',step_up:'d lunge',zancada_bw:'b lunge',
 banca:'g hpush',fondos:'g hpush',press_db:'d hpush',press_inclinado_db:'d hpush',flexiones:'b hpush',
