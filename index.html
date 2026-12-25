@@ -12,7 +12,7 @@
 <title>PlanFuerte · Tu rutina de gimnasio</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1115'/%3E%3Crect x='10' y='27' width='44' height='10' rx='3' fill='%23c6f432'/%3E%3Crect x='8' y='18' width='8' height='28' rx='3' fill='%23c6f432'/%3E%3Crect x='48' y='18' width='8' height='28' rx='3' fill='%23c6f432'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -550,7 +550,7 @@ const WAY={AMRAP:'Haz los ejercicios en orden y repite. Suma una ronda cada vez 
 const wodEl=()=>{const c=cur&&cur.wod;return c?c.acc+(c.t0?(Date.now()-c.t0)/1000:0):0};
 let actx=null,wLast='';
 function pito(f,d){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*400)}catch(e){}}
-function wodPlay(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}const c=cur.wod;if(c.t0){c.acc=wodEl();c.t0=0}else{c.t0=Date.now();stopRest();pito(880,.3)}save();render()}
+function wodPlay(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}const c=cur.wod;if(c.t0){c.acc=wodEl();c.t0=0}else{c.t0=Date.now();stopRest();luz(true);pito(880,.3)}save();render()}
 function wodFin(){const c=cur.wod,w=plan()[cur.idx].w;c.acc=Math.min(wodSeg(w),wodEl());c.t0=0;c.fin=1;plan()[cur.idx].ex.filter(e=>e.wod).forEach(e=>(cur.sets[e.id]||[]).forEach(z=>{z.done=true;z.reps=z.reps||String(e.reps).replace(/\D/g,'')}));pito(660,.9);save();render()}
 function wodR(n){const c=cur.wod,w=plan()[cur.idx].w;c.r=Math.max(0,c.r+n);if(w.f==='RONDAS'&&c.r>=w.r){c.r=w.r;if(c.t0){wodFin();return}}save();render()}
 function wodReset(){confirmBox('¿Reiniciar el cronómetro del reto?',()=>{cur.wod={acc:0,t0:0,r:0};save();render()})}
@@ -656,10 +656,11 @@ function deshacerSem(){delete profile.sems[semKey(sOff)];save();render();toast('
 
 function render(){navR();const a=$('#app');if(!lic||showAct||trialLeft()<=0){$('#nav').classList.add('hide');a.innerHTML=vActivar();return}if(welcome){$('#nav').classList.add('hide');a.innerHTML=vWelcome();return}if(!profile){a.innerHTML=onboarding();return}
 a.innerHTML=({hoy:vHoy,plan:vPlan,ejercicios:vLib,nutricion:vNut,progreso:vProg}[tab]||vHoy)()+`<p class="disc">Consulta con un médico antes de iniciar un programa de ejercicio. Detén el ejercicio si sientes dolor.</p>`;if(lic.trial){const d=trialLeft();a.insertAdjacentHTML('afterbegin',`<div class="card" style="background:#ff8a3d1f;border-color:#ff8a3d66;padding:10px 14px"><div class="row between"><span class="sm">🎁 Prueba gratis: <b>${d} día${d===1?'':'s'}</b> restante${d===1?'':'s'}</span><button class="btn sm pri" onclick="showAct=true;render()">Activar</button></div></div>`)}}
-const hdr=(t,sub)=>`<div class="top"><div><div class="brand">${BRAND.replace('Fuerte','<b>Fuerte</b>')}</div>${t?`<h1>${t}</h1>`:''}${sub?`<div class="mut sm">${sub}</div>`:''}</div><button class="btn sm ghost" onclick="openSettings()">⚙︎</button></div>`;
+const LOGO=n=>`<img src="icon-192.png?v=2" alt="" width="${n}" height="${n}" style="border-radius:${Math.round(n*.23)}px;display:block">`;
+const hdr=(t,sub)=>`<div class="top"><div><div class="brand">${LOGO(32)}${BRAND.replace('Fuerte','<b>Fuerte</b>')}</div>${t?`<h1>${t}</h1>`:''}${sub?`<div class="mut sm">${sub}</div>`:''}</div><button class="btn sm ghost" onclick="openSettings()">⚙︎</button></div>`;
 
 /* ---------- Activación y bienvenida ---------- */
-const brandBig=()=>`<div class="brand" style="font-size:34px;justify-content:center;margin:30px 0 6px">${BRAND.replace('Fuerte','<b>Fuerte</b>')}</div>`;
+const brandBig=()=>`<div style="display:flex;justify-content:center;margin-top:24px">${LOGO(104)}</div><div class="brand" style="font-size:34px;justify-content:center;margin:12px 0 6px">${BRAND.replace('Fuerte','<b>Fuerte</b>')}</div>`;
 function vActivar(){return brandBig()+`<p class="mut" style="text-align:center;margin-top:0">Tu entrenador personal en el bolsillo</p>
 <div class="card" style="margin-top:20px"><h2>Activa tu app</h2><p class="sm mut">Abre el <b>enlace de activación</b> que te enviamos después de la compra, o pega aquí el código completo.</p>
 
@@ -681,7 +682,7 @@ function vWelcome(){const nm=lic.name.split(/\s+/)[0];return brandBig()+`<div cl
 /* ---------- Onboarding ---------- */
 let ob={name:'',goal:'m',level:'p',days:3,min:60,hour:'18:00',equip:'gym'};
 function chips(k,opts){return `<div class="chips">${opts.map(o=>`<button class="chip ${ob[k]==o[0]?'on':''}" onclick="ob.${k}=${typeof o[0]==='number'?o[0]:`'${o[0]}'`};render()">${o[1]}</button>`).join('')}</div>`}
-function onboarding(){return `<div class="brand" style="font-size:26px;margin:10px 0 4px">${BRAND.replace('Fuerte','<b>Fuerte</b>')}</div>
+function onboarding(){return `<div class="brand" style="font-size:26px;margin:10px 0 4px">${LOGO(40)}${BRAND.replace('Fuerte','<b>Fuerte</b>')}</div>
 <p class="mut" style="margin-top:0">Responde 7 preguntas y te armo un plan de gimnasio completo: días, horario, ejercicios, series, repeticiones y descansos.</p>
 <div class="card"><label class="f">¿Cómo te llamas?</label><input id="obn" value="${ob.name}" placeholder="Tu nombre" oninput="ob.name=this.value">
 <label class="f">Objetivo</label>${chips('goal',[['m','Ganar músculo'],['f','Ganar fuerza'],['t','Tonificar y resistencia']])}
@@ -720,6 +721,7 @@ d.ex.forEach(e=>{const q=e.sem?null:sesDe(e,d.name,true),L=q&&q.sets;const dl=!e
 function vWorkout(P){const d=P[cur.idx]||P.find(x=>x.name===cur.day);
 const tot=Object.values(cur.sets).flat().length,hech=Object.values(cur.sets).flat().filter(z=>z.done).length;
 let h=hdr(d.name,`Entreno en curso · ${hech}/${tot} series`)+`<div class="prog" style="margin-bottom:14px"><i style="width:${tot?hech/tot*100:0}%"></i></div>`+(cur.mood?`<div class="card" style="padding:10px 14px;border-left:3px solid var(--ac2)"><span class="sm">${MOOD[cur.mood][0]} <b>Llegas ${MOOD[cur.mood][1].toLowerCase()}</b> · <span class="mut">${MOOD[cur.mood][2]}</span></span></div>`:'');
+if(d.ex.some(e=>!e.wod))h+=`<button class="btn pri full" style="margin-bottom:12px" onclick="gStart()">⏱️ ${hech?'Seguir':'Entrenar'} con cronómetro</button>`;
 d.ex.forEach((e,ei)=>{if(e.wod&&!d.ex.slice(0,ei).some(z=>z.wod))h+=cardWod(d);const x=EX[e.id],S=cur.sets[e.id]||[],open=cur.open===e.id,dn=S.filter(z=>z.done).length,q=sesDe(e,d.name),L=q&&q.sets;
 const subir=!e.sem&&!asis(e)&&phase().k!=='d'&&L&&L.length>=e.sets&&L.every(z=>+z.reps>=+e.reps.split('-').pop());
 h+=`<div class="card"><div class="exhead" onclick="cur.open=cur.open==='${e.id}'?'':'${e.id}';save();render()">${fig(e.id)}<div style="flex:1"><div class="xs mut">${ei+1}. ${x.m}</div><h3>${x.n}</h3><div class="sm mut">${e.wod?'En el reto · '+e.reps:e.rest?S.length+' series × '+e.reps:e.reps}${kgT(e)?' · '+kgT(e):''}${e.rest?` · descanso ${e.rest>=120?fk(e.rest/60)+' min':e.rest+' s'}`:''}${e.nota?`<br><span style="color:var(--ac2)">${e.nota}</span>`:''}</div></div><div class="${dn===S.length?'up':'mut'}">${dn}/${S.length}</div></div>`;
@@ -764,6 +766,53 @@ function cancelW(){confirmBox('¿Cancelar el entreno? No se guardará.',()=>{cur
 
 /* ---------- Temporizador de descanso ---------- */
 let tEnd=0,tInt=null;
+/* ---------- Entreno guiado con cronómetro ---------- */
+const UNI=['remo_una','puente_una','plancha_lateral','curl_concentrado','bulgara','bulgara_smith','split_squat','femoral_pie','laterales_polea','remo_una_polea'];
+const TMP={2:'Rápido',3:'Normal',4:'Lento'};
+let gd=null,wl=null;
+const gEx=()=>plan()[cur.idx].ex;
+const gTempo=()=>profile.tempo||3;
+async function luz(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){await wl.release();wl=null}}catch(e){wl=null}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(gd||(cur&&cur.wod&&cur.wod.t0)))luz(true)});
+function voz(t){if(profile.voz===0||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-CO';speechSynthesis.speak(u)}catch(e){}}
+/* Cuánto dura una serie: por segundos, por minutos o por repeticiones a un ritmo fijo */
+function gDur(e,k){const m=String(e.reps).match(/(\d+)(?:-(\d+))?\s*(s|min)\b/),ult=/última serie/i.test(e.nota||'')&&k===(cur.sets[e.id]||[]).length-1;
+const lados=!ult&&(/c\/(p|l)/.test(e.reps)||UNI.includes(e.id)||/cada (brazo|pierna)/i.test(e.nota||''))?2:1,x=v=>lados===2?v*2+5:v;
+if(m){const n=+(profile.level==='p'?m[1]:m[2]||m[1])*(m[3]==='min'?60:1);return{tipo:'s',n,una:n,lados,dur:x(n)}}
+const n=topR(e.reps);if(!n)return{tipo:'libre',n:0,una:0,lados:1,dur:0};const una=n*gTempo();return{tipo:'r',n,una,lados,dur:x(una)}}
+function gSig(i,k){const E=gEx();for(let a=i;a<E.length;a++){if(E[a].wod)continue;const S=cur.sets[E[a].id]||[];for(let b=a===i?k:0;b<S.length;b++)if(!S[b].done)return[a,b]}return null}
+const gEl=()=>gd.acc+(gd.t0?(Date.now()-gd.t0)/1000:0);
+function gStart(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}const n=gSig(0,0);if(!n){toast('Ya completaste las series de hoy');return}stopRest();luz(true);gd={i:n[0],k:n[1]};gFase('prep',10)}
+function gFase(ph,dur){const e=gEx()[gd.i];Object.assign(gd,{ph,dur,acc:0,t0:Date.now(),u:-1,D:gDur(e,gd.k)});if(ph==='work'){gd.dur=gd.D.dur;pito(880,.5)}
+if(ph!=='work')voz((ph==='prep'?'Prepárate. ':'Descansa. Sigue ')+EX[e.id].n+(gd.k?', serie '+(gd.k+1):''));gVer()}
+function gVer(){const e=gEx()[gd.i],S=cur.sets[e.id],z=S[gd.k],D=gd.D,w=gd.ph==='work',c=w?'var(--ac)':'var(--ac2)',kg=nk(z.kg);
+$('#modal').innerHTML=`<div class="modal" style="background:var(--bg);align-items:stretch"><div style="width:100%;max-width:560px;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column">
+<div class="row between"><b style="color:${c}">${gd.ph==='prep'?'PREPÁRATE':w?'TRABAJA':'DESCANSA'}</b><div class="row" style="gap:6px"><button class="btn sm" aria-label="Voz" onclick="gVoz()">${profile.voz===0?'🔇':'🔊'}</button><button class="btn sm" onclick="gSalir()">Salir</button></div></div>
+<div style="max-width:300px;width:62vw;max-height:36vh;margin:10px auto 6px">${fig(e.id)}</div>
+<div style="text-align:center"><div class="xs mut">${w?'':'SIGUE · '}Serie ${gd.k+1} de ${S.length}</div><h2 style="font-size:26px">${EX[e.id].n}</h2><div class="sm mut">${D.tipo==='s'?e.reps:D.tipo==='r'?D.n+' repeticiones'+(D.lados===2?' por lado':''):'Hasta el fallo, con buena técnica'}${kg?' · '+fk(kg)+' kg':''}</div>
+<div class="num" id="gt" style="font-size:96px;font-weight:800;line-height:1.05;color:${c}"></div><div id="gl" style="font-weight:600;min-height:22px"></div><div class="prog" style="margin:10px 0 16px"><i id="gp" style="width:0;background:${c}"></i></div></div>
+<div class="row"><button class="btn full" onclick="gPausa()">${gd.t0?'Pausar':'Seguir'}</button>${w?'<button class="btn pri full" onclick="gHecha()">✓ Terminé la serie</button>':`<button class="btn full" onclick="gd.dur+=15;gTick()">+15 s</button><button class="btn pri full" onclick="gFase('work')">Empezar</button>`}</div>
+<button class="btn ghost full" style="margin-top:8px" onclick="gSaltar()">Saltar este ejercicio</button>
+<div class="xs mut" style="margin:16px 0 6px">Ritmo por repetición</div><div class="chips">${Object.entries(TMP).map(([t,n])=>`<button class="chip ${gTempo()==t?'on':''}" onclick="gRitmo(${t})">${n} · ${t} s</button>`).join('')}</div></div></div>`;gTick()}
+function gTick(){if(!gd||!cur)return;const el=gEl(),D=gd.D,w=gd.ph==='work',a=$('#gt');if(!a)return;
+if(w&&D.tipo==='libre'){a.textContent=mmss(el);$('#gl').textContent='Toca «Terminé la serie» cuando no puedas más';return}
+const q=Math.max(0,gd.dur-el),lq=Math.ceil(q);a.textContent=lq>=60?mmss(lq):lq;$('#gp').style.width=Math.min(100,el/gd.dur*100)+'%';let L='',u=-1;
+if(w){const cambio=D.lados===2&&el>=D.una&&el<D.una+5,l2=D.lados===2&&el>=D.una+5,t=l2?el-D.una-5:el;
+if(cambio){L='Cambia de lado';u='c'}else if(D.tipo==='r'){const rep=Math.min(D.n,Math.floor(t/gTempo())+1);L=`Repetición ${rep} de ${D.n}`+(D.lados===2?` · lado ${l2?2:1}`:'');u=(l2?'b':'a')+rep}else{L=D.lados===2?`Lado ${l2?2:1}`:'Mantén el ritmo';u=l2?'b':'a'}}
+$('#gl').textContent=gd.t0?L:'En pausa';
+if(gd.t0&&u!==-1&&u!==gd.u){if(u==='c'){pito(520,.4);voz('Cambia de lado')}else if(gd.u!==-1)pito(D.tipo==='r'?700:880,.07);gd.u=u}
+if(gd.t0&&lq<=3&&lq>0&&gd.b!==gd.ph+gd.k+lq){gd.b=gd.ph+gd.k+lq;pito(600,.12)}
+if(q<=0&&gd.t0){if(w)gHecha();else gFase('work')}}
+function gHecha(){const e=gEx()[gd.i],z=cur.sets[e.id][gd.k],D=gd.D;const pb=bestE1(e.id);z.done=true;if(!z.reps)z.reps=String(D.n||'');if(pb>0&&nk(z.kg)>0&&D.tipo==='r'&&e1(z.kg,z.reps)>pb)z.pr=1;save();pito(440,.5);gPaso(gd.i,gd.k+1,Math.max(e.rest,15))}
+function gPaso(i,k,des){const n=gSig(i,k)||gSig(0,0);if(!n){gFin();return}gd.i=n[0];gd.k=n[1];gFase('rest',des)}
+function gSaltar(){const E=gEx();let n=null;for(let a=gd.i+1;a<E.length&&!n;a++){const g=gSig(a,0);if(g)n=g}if(!n){gSalir();toast('Era el último ejercicio');return}gd.i=n[0];gd.k=n[1];gFase('prep',10)}
+function gPausa(){if(gd.t0){gd.acc=gEl();gd.t0=0}else gd.t0=Date.now();gVer()}
+function gRitmo(t){const w=gd.ph==='work',c=gd.acc!==undefined?gEl():0,f=w&&gd.D.tipo==='r'?c/gd.dur:0;profile.tempo=t;save();gd.D=gDur(gEx()[gd.i],gd.k);if(w&&gd.D.tipo==='r'){gd.dur=gd.D.dur;gd.acc=f*gd.dur;if(gd.t0)gd.t0=Date.now()}gVer()}
+function gVoz(){profile.voz=profile.voz===0?1:0;if(!profile.voz)try{speechSynthesis.cancel()}catch(e){}save();gVer()}
+function gSalir(){gd=null;luz(false);try{speechSynthesis.cancel()}catch(e){}closeM();render()}
+function gFin(){const reto=gEx().some(e=>e.wod)&&!(cur.wod&&cur.wod.fin);gSalir();voz(reto?'Ahora sigue el reto':'Terminaste. Buen trabajo');if(reto){const c=$('#wt');if(c)c.scrollIntoView({block:'center'});toast('⏱️ Ahora el reto: toca «Empezar reto»')}else confirmBox('🎉 ¡Completaste todas las series! ¿Guardar el entreno?',finishW)}
+setInterval(gTick,150);
+
 function startRest(s){tEnd=Date.now()+s*1000;$('#timer').style.display='flex';clearInterval(tInt);tInt=setInterval(tickT,250);tickT()}
 function addRest(s){tEnd+=s*1000;tickT()}
 function stopRest(){clearInterval(tInt);$('#timer').style.display='none'}
